@@ -73,6 +73,7 @@ class page1(QWidget):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         self.instruct_label = QLabel("Enter your username")
+        self.instruct_label.setObjectName("instruct_label")
         self.grid.addWidget(self.instruct_label, 0,0)
 
         self.name_input = QLineEdit(placeholderText = "provide username")
@@ -89,6 +90,7 @@ class page1(QWidget):
         self.grid.addWidget(self.submit_button)
 
         self.submit_label = QLabel()
+        self.setObjectName("submit_label")
         self.grid.addWidget(self.submit_label, 6,0)
 
         self.setLayout(self.grid)
@@ -110,7 +112,6 @@ class page2(QWidget):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         IMG_PATH = str(FILE_PATH/"man.jpg")
-        print (IMG_PATH)
 
 
         self.pic = QLabel(self)
@@ -152,8 +153,6 @@ class page4(QWidget):
     def __init__(self):
         super().__init__()
 
-
-
         self.grid = QGridLayout()
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
 
@@ -173,5 +172,8 @@ class page4(QWidget):
             print("bro")
 
 app = QApplication(sys.argv)
+
+
+app.setStyleSheet(open(FILE_PATH/"Design thingy.css","r").read())
 ex = bro_app()
-sys.exit(app.exec())
+sys.exit(app.exec())    
