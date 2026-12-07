@@ -1,19 +1,24 @@
 from PyQt6.QtWidgets import (
-    QApplication, QWidget, QPushButton, QMainWindow, QGridLayout, QLabel, QLineEdit, QStackedWidget, QToolBar
+    QApplication, QWidget, QPushButton, QMainWindow, QGridLayout, QLabel, QLineEdit, QStackedWidget, QToolBar, 
 )
 
 from PyQt6.QtGui import (
-    QAction,
+    QAction, QPixmap
 )
 
 from PyQt6.QtCore import (
-    Qt,
+    Qt, 
 )
 
 from pathlib import Path
 import sqlite3
 import bcrypt
+import time
 import sys
+
+special_char = ["!","@","=","&","?",">","<"]
+alphabet = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"]
+numbers = ["1","2","3","4","5","6","7","8","9","0"]
 
 FILE_PATH = Path(__file__).parent
 DB_PATH = (FILE_PATH/"Task 2 db.db")
@@ -24,9 +29,9 @@ class Task_2_App(QMainWindow):
 
         self.stack = QStackedWidget(self)
 
-        p1 = login()
+        p1 = home()
         p2 = register()
-        p3 = page_3()
+        p3 = login()
         p4 = page_4()
 
         self.stack.addWidget(p1)
@@ -35,11 +40,13 @@ class Task_2_App(QMainWindow):
         self.stack.addWidget(p4)
 
         toolbar = QToolBar("main toolbar")
+        toolbar.toggleViewAction().setVisible(False)
+        toolbar.setMovable(False)
 
         self.addToolBar(toolbar)
 
-        p1_action = QAction("&login",self)
-        p1_action.setStatusTip("Login")
+        p1_action = QAction("home",self)
+        p1_action.setStatusTip("Home")
         p1_action.triggered.connect(lambda:self.display(0))
         toolbar.addAction(p1_action)
 
@@ -48,8 +55,8 @@ class Task_2_App(QMainWindow):
         p2_action.triggered.connect(lambda:self.display(1))
         toolbar.addAction(p2_action)
 
-        p3_action = QAction("page 3",self)
-        p3_action.setStatusTip("Change To Page 3")
+        p3_action = QAction("login",self)
+        p3_action.setStatusTip("Login")
         p3_action.triggered.connect(lambda:self.display(2))
         toolbar.addAction(p3_action)
 
@@ -62,6 +69,7 @@ class Task_2_App(QMainWindow):
 
         self.setGeometry(100,100 ,400,400)
         self.setWindowTitle("Task 2 HIIIIIIIIIIII")
+        self.setFixedSize(0,0)
         self.show()
 
     def display(self,i):
@@ -81,7 +89,7 @@ class login(QWidget):
         self.title_label.setObjectName("l_title")
         self.grid.addWidget(self.title_label, 0,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
-        self.user_label = QLabel("Enter Your Username")
+        self.user_label = QLabel("Username")
         self.grid.addWidget(self.user_label, 2,0)
 
         self.name_input = QLineEdit(placeholderText = "Provide Username")
@@ -91,7 +99,7 @@ class login(QWidget):
         self.empty_label = QLabel()
         self.grid.addWidget(self.empty_label, 4,0)
 
-        self.pass_label = QLabel("Enter Your Password")
+        self.pass_label = QLabel("Password")
         self.grid.addWidget(self.pass_label, 6,0)
 
         self.pass_input = QLineEdit(placeholderText = "Provide Password")
@@ -107,11 +115,28 @@ class login(QWidget):
         self.grid.addWidget(self.submit_label, 10,0)
 
         self.setLayout(self.grid)
-
+    
     def user_check(self):
         name = self.name_input.text()
         password = self.pass_input.text()
-        user_pass = name + password
+        try:
+             
+            with get_db_connection() as conn:
+                user_pass = conn.execute('''SELECT password FROM Users
+                WHERE username = (?)''',(name,)).fetchone()
+
+            user_password = user_pass[0]
+            password = password.encode("utf-8")
+            hash_check = bcrypt.checkpw(password, user_password)
+
+            if hash_check == True:
+                self.submit_label.setText("Login Successful")
+
+            else:
+                self.submit_label.setText("Username or password is incorrect")
+
+        except:
+            self.submit_label.setText("Username or password is incorrect")
 
 
 class register(QWidget):
@@ -127,18 +152,29 @@ class register(QWidget):
         self.title_label.setObjectName("r_title")
         self.grid.addWidget(self.title_label, 0,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
-        self.user_label = QLabel("Enter Your Username")
-        self.grid.addWidget(self.user_label, 2,0)
+        
+        self.name_label = QLabel("Name")
+        self.grid.addWidget(self.name_label, 2,0)
 
-        self.name_input = QLineEdit(placeholderText = "Provide Username")
+        self.name_input = QLineEdit(placeholderText = "Provide Name")
         self.name_input.setFixedWidth(325)
         self.grid.addWidget(self.name_input)
 
         self.empty_label = QLabel()
         self.grid.addWidget(self.empty_label, 4,0)
 
-        self.pass_label = QLabel("Enter Your Password")
-        self.grid.addWidget(self.pass_label, 6,0)
+        self.user_label = QLabel("Username")
+        self.grid.addWidget(self.user_label, 6,0)
+
+        self.username_input = QLineEdit(placeholderText = "Provide Username")
+        self.username_input.setFixedWidth(325)
+        self.grid.addWidget(self.username_input)
+
+        self.empty_label = QLabel()
+        self.grid.addWidget(self.empty_label, 8,0)
+
+        self.pass_label = QLabel("Password")
+        self.grid.addWidget(self.pass_label, 10,0)
 
         self.pass_input = QLineEdit(placeholderText = "Provide Password")
         self.pass_input.setFixedWidth(325)
@@ -147,16 +183,17 @@ class register(QWidget):
         self.submit_button = QPushButton("Input Credentials")
         self.submit_button.clicked.connect(self.add_data)
         self.submit_button.setFixedWidth(150)
-        self.grid.addWidget(self.submit_button, 8,0, alignment = Qt.AlignmentFlag.AlignCenter)
+        self.grid.addWidget(self.submit_button, 12,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
         self.submit_label = QLabel()
-        self.grid.addWidget(self.submit_label, 10,0)
+        self.grid.addWidget(self.submit_label, 14,0)
 
         self.setLayout(self.grid)
 
     def add_data(self):
         invalid = False
         name = self.name_input.text()
+        username = self.username_input.text()
         user_pass = self.pass_input.text()
 
         with get_db_connection() as conn:
@@ -167,26 +204,60 @@ class register(QWidget):
                 self.submit_label.setText("Username is already in use")
                 invalid = True
 
-        if name == "" or user_pass == "":
-            self.submit_label.setText("Username or password cannot be empty")
+        if name == "" or username == "" or user_pass == "":
+            self.submit_label.setText("Fields cannot be empty")
             invalid = True
 
+        elif len(name) > 20 or len(username) > 20 or len(user_pass) > 20:
+            self.submit_label.setText('''Fields cannot be greater than 20 characters''')
+            invalid = True
+
+        for character in user_pass:
+            for sp_char in special_char:
+                if sp_char == character:
+                    is_sp = True
+
+            if 
+
         if invalid == False:
-            self.submit_label.setText(" Account has been made")
+            self.submit_label.setText("Account has been made")
 
             password=user_pass.encode("utf-8")
             salt=bcrypt.gensalt()
             hash_pass = bcrypt.hashpw(password, salt)
 
             with get_db_connection() as conn:
-                conn.execute('''INSERT INTO Users (username, password)
-                VALUES (?,?)''',(name, hash_pass))
+                conn.execute('''INSERT INTO Users (name, username, password)
+                VALUES (?,?,?)''',(name, username, hash_pass))
         
 
-class page_3(QWidget):
+class home(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.setGeometry(100,100 , 300,200)
+
+        self.grid = QGridLayout()
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        IMG_PATH = str(FILE_PATH/"tf_workout_image.png")
+
+        self.workout = QLabel(self)
+        pixmap = QPixmap(IMG_PATH)
+        pixmap = pixmap.scaled(360, 240, Qt.AspectRatioMode.KeepAspectRatio)
+        self.workout.setPixmap(pixmap)
+
+        self.grid.addWidget(self.workout, 0,0)
+
+        self.title_label = QLabel("Home Page")
+        self.title_label.setObjectName("r_title")
+        self.grid.addWidget(self.title_label, 2,0, alignment = Qt.AlignmentFlag.AlignCenter)
+
+        self.main_label = QLabel("Samplest Text")
+        self.main_label.setObjectName("main_text")
+        self.grid.addWidget(self.main_label, 4,0, alignment = Qt.AlignmentFlag.AlignCenter)
+
+        self.setLayout(self.grid)
 class page_4(QWidget):
     def __init__(self):
         super().__init__()
@@ -200,8 +271,9 @@ def create_tables():
     with get_db_connection() as conn:
                 conn.execute('''CREATE TABLE IF NOT EXISTS Users(
                 user_id INTEGER PRIMARY KEY,
-                username CHAR(50),
-                password CHAR(50)
+                name CHAR(20),
+                username CHAR(20),
+                password CHAR(20)
                 );''')
 
 create_tables()
