@@ -13,7 +13,6 @@ from PyQt6.QtCore import (
 from pathlib import Path
 import sqlite3
 import bcrypt
-import time
 import sys
 
 special_char = ["!","@","=","&","?",">","<"]
@@ -63,7 +62,7 @@ class Task_2_App(QMainWindow):
         p4_action = QAction("page 4",self)
         p4_action.setStatusTip("Change To Page 4")
         p4_action.triggered.connect(lambda:self.display(3))
-        toolbar.addAction(p4_action)
+        #toolbar.addAction(p4_action)
 
         self.setCentralWidget(self.stack)
 
@@ -179,19 +178,32 @@ class register(QWidget):
         self.pass_input = QLineEdit(placeholderText = "Provide Password")
         self.pass_input.setFixedWidth(325)
         self.grid.addWidget(self.pass_input)
+        
+        self.pass_label = QLabel('''password must:
+        - be between 8 and 20 characters
+        - contain a special character (eg: @)
+        - contain both an uppercase and lowercase letter
+        - contain a number''')
+        self.grid.addWidget(self.pass_label, 12,0)
 
         self.submit_button = QPushButton("Input Credentials")
-        self.submit_button.clicked.connect(self.add_data)
+        self.submit_button.clicked.connect(self.verify_data)
         self.submit_button.setFixedWidth(150)
-        self.grid.addWidget(self.submit_button, 12,0, alignment = Qt.AlignmentFlag.AlignCenter)
+        self.grid.addWidget(self.submit_button, 14,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
         self.submit_label = QLabel()
-        self.grid.addWidget(self.submit_label, 14,0)
+        self.grid.addWidget(self.submit_label, 16,0)
 
         self.setLayout(self.grid)
 
-    def add_data(self):
+    def verify_data(self):
         invalid = False
+
+        is_sp = False
+        char_lower = False
+        char_upper = False
+        is_num = False
+
         name = self.name_input.text()
         username = self.username_input.text()
         user_pass = self.pass_input.text()
@@ -200,24 +212,54 @@ class register(QWidget):
             Users = conn.execute('''SELECT * FROM Users''')
 
         for i in Users:
-             if i["username"] == name:
+             if i["username"] == username:
                 self.submit_label.setText("Username is already in use")
                 invalid = True
-
-        if name == "" or username == "" or user_pass == "":
-            self.submit_label.setText("Fields cannot be empty")
-            invalid = True
-
-        elif len(name) > 20 or len(username) > 20 or len(user_pass) > 20:
-            self.submit_label.setText('''Fields cannot be greater than 20 characters''')
-            invalid = True
 
         for character in user_pass:
             for sp_char in special_char:
                 if sp_char == character:
                     is_sp = True
 
-            if 
+            for letter in alphabet:
+                if character == letter:
+                    char_lower = True
+
+                elif character == letter.upper():
+                    char_upper = True
+
+            for number in numbers:
+                if character == number:
+                    is_num = True
+
+        if name == "" or username == "" or user_pass == "":
+            invalid = True
+            self.submit_label.setText("Fields cannot be empty")
+
+        elif is_sp == False:
+            invalid = True
+            self.submit_label.setText("Password must contain a special character")
+
+        elif char_lower == False:
+            invalid = True
+            self.submit_label.setText("Password must contain a lowercase letter")
+
+        elif char_upper == False:
+            invalid = True
+            self.submit_label.setText("Password must contain an uppercase letter")
+
+        elif is_num == False:
+            invalid = True
+            self.submit_label.setText("Password must contain number")
+
+        elif len(name) > 20 or len(username) > 20 or len(user_pass) > 20:
+            self.submit_label.setText('''Fields cannot be greater than 20 characters''')
+            invalid = True
+
+        elif len(user_pass) < 8:
+            self.submit_label.setText('''password must be greater than 8 characters''')
+            invalid = True
+        
 
         if invalid == False:
             self.submit_label.setText("Account has been made")
