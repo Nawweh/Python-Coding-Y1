@@ -112,6 +112,7 @@ class login(QWidget):
         self.grid.addWidget(self.pass_label, 6,0)
 
         self.pass_input = QLineEdit(placeholderText = "Provide Password")
+        self.pass_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.pass_input.setFixedWidth(315)
         self.grid.addWidget(self.pass_input)
 
