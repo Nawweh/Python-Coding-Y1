@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import (
-    QApplication, QWidget, QPushButton, QMainWindow, QGridLayout, QLabel, QLineEdit, QStackedWidget, QToolBar, 
+    QApplication, QWidget, QPushButton, QMainWindow, QGridLayout, QLabel, QLineEdit, QStackedWidget, QToolBar, QComboBox
 )
 
 from PyQt6.QtGui import (
@@ -18,10 +18,12 @@ import sys
 special_char = ["!","@","=","&","?",">","<"]
 alphabet = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"]
 numbers = ["1","2","3","4","5","6","7","8","9","0"]
+days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
 
 FILE_PATH = Path(__file__).parent
 DB_PATH = (FILE_PATH/"Task 2 db.db")
 
+#sets the toolbar up and makes a deafult layout that is continued to every page
 class Task_2_App(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -31,19 +33,24 @@ class Task_2_App(QMainWindow):
         p1 = home()
         p2 = register()
         p3 = login()
-        p4 = page_4()
+        p4 = workout_planner()
+
+
 
         self.stack.addWidget(p1)
         self.stack.addWidget(p2)
         self.stack.addWidget(p3)
         self.stack.addWidget(p4)
 
+#makes the tolbar and sets it so that it cant be moved or hidden
         toolbar = QToolBar("main toolbar")
         toolbar.toggleViewAction().setVisible(False)
         toolbar.setMovable(False)
 
         self.addToolBar(toolbar)
 
+
+#makes a button on the toolbar that links to a specific page
         p1_action = QAction("home",self)
         p1_action.setStatusTip("Home")
         p1_action.triggered.connect(lambda:self.display(0))
@@ -59,22 +66,25 @@ class Task_2_App(QMainWindow):
         p3_action.triggered.connect(lambda:self.display(2))
         toolbar.addAction(p3_action)
 
-        p4_action = QAction("page 4",self)
-        p4_action.setStatusTip("Change To Page 4")
+        p4_action = QAction("Plan Workout",self)
+        p4_action.setStatusTip("Plan your workout")
         p4_action.triggered.connect(lambda:self.display(3))
-        #toolbar.addAction(p4_action)
+        toolbar.addAction(p4_action)
 
         self.setCentralWidget(self.stack)
 
+#sets the window title and makes the size scale to the minimum required to display the information on the page
         self.setGeometry(100,100 ,400,400)
         self.setWindowTitle("Task 2 HIIIIIIIIIIII")
         self.setFixedSize(0,0)
         self.show()
 
+#changes the index based on what toolbar action was selected
     def display(self,i):
         self.stack.setCurrentIndex(i)
 
 
+#simple login system
 class login(QWidget):
     def __init__(self):
         super().__init__()
@@ -114,16 +124,18 @@ class login(QWidget):
         self.grid.addWidget(self.submit_label, 10,0)
 
         self.setLayout(self.grid)
-    
+
+#checks if the username is within the database then checks the hashed password
     def user_check(self):
-        name = self.name_input.text()
+        username = self.name_input.text()
         password = self.pass_input.text()
         try:
-             
+
             with get_db_connection() as conn:
                 user_pass = conn.execute('''SELECT password FROM Users
-                WHERE username = (?)''',(name,)).fetchone()
+                WHERE username = (?)''',(username,)).fetchone()
 
+#tries to select the password, if it errors that means the username is incorrect and will state as such
             user_password = user_pass[0]
             password = password.encode("utf-8")
             hash_check = bcrypt.checkpw(password, user_password)
@@ -138,6 +150,7 @@ class login(QWidget):
             self.submit_label.setText("Username or password is incorrect")
 
 
+#allows users to create an account
 class register(QWidget):
     def __init__(self):
         super().__init__()
@@ -176,6 +189,7 @@ class register(QWidget):
         self.grid.addWidget(self.pass_label, 10,0)
 
         self.pass_input = QLineEdit(placeholderText = "Provide Password")
+        self.pass_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.pass_input.setFixedWidth(325)
         self.grid.addWidget(self.pass_input)
         
@@ -196,6 +210,7 @@ class register(QWidget):
 
         self.setLayout(self.grid)
 
+#verifies that the data inputted is valid for the database
     def verify_data(self):
         invalid = False
 
@@ -216,6 +231,7 @@ class register(QWidget):
                 self.submit_label.setText("Username is already in use")
                 invalid = True
 
+#each character is checked in the password against 4 different rules to see if its valid or not
         for character in user_pass:
             for sp_char in special_char:
                 if sp_char == character:
@@ -231,6 +247,8 @@ class register(QWidget):
             for number in numbers:
                 if character == number:
                     is_num = True
+
+#checks inputs against 6 criteria to make sure that it is valid
 
         if name == "" or username == "" or user_pass == "":
             invalid = True
@@ -264,6 +282,7 @@ class register(QWidget):
         if invalid == False:
             self.submit_label.setText("Account has been made")
 
+#hashes the password
             password=user_pass.encode("utf-8")
             salt=bcrypt.gensalt()
             hash_pass = bcrypt.hashpw(password, salt)
@@ -273,6 +292,7 @@ class register(QWidget):
                 VALUES (?,?,?)''',(name, username, hash_pass))
         
 
+#home/about us page to give info on the business. also the first page you see
 class home(QWidget):
     def __init__(self):
         super().__init__()
@@ -295,15 +315,41 @@ class home(QWidget):
         self.title_label.setObjectName("r_title")
         self.grid.addWidget(self.title_label, 2,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
-        self.main_label = QLabel("Samplest Text")
+        self.main_label = QLabel("just pretend there is info here")
         self.main_label.setObjectName("main_text")
         self.grid.addWidget(self.main_label, 4,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
         self.setLayout(self.grid)
-class page_4(QWidget):
+
+
+class workout_planner(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.setGeometry(100,100 , 300,200)
+        count = 0
+
+        self.grid = QGridLayout()
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+        for i in range (7):
+
+            day = days[i]
+
+            day_label = QLabel(day)
+            self.grid.addWidget(day_label, count,0)
+            count+=1
+
+            combo_label = QComboBox()
+            combo_label.addItems(["Rest Day","Cardio","Push Day","Pull Day","Leg Day"])
+            self.grid.addWidget(combo_label, count,0)
+            count+=1
+
+            empty_space = QLabel()
+            self.grid.addWidget(empty_space, count,0)
+            count+=1
+
+
+        self.setLayout(self.grid)
 def get_db_connection():
         conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
