@@ -315,11 +315,7 @@ class home(QWidget):
         self.title_label.setObjectName("r_title")
         self.grid.addWidget(self.title_label, 2,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
-<<<<<<< HEAD
         self.main_label = QLabel("just pretend there is info here")
-=======
-        self.main_label = QLabel("Just pretend there's info here")
->>>>>>> 333a0a4e343a48be1ce29c44918ec60704d620b5
         self.main_label.setObjectName("main_text")
         self.grid.addWidget(self.main_label, 4,0, alignment = Qt.AlignmentFlag.AlignCenter)
 
